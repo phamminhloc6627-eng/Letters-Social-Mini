@@ -71,11 +71,19 @@ function App() {
       <Header />
       <main className="page">
         <div className="toolbar">
-          <button type="button" onClick={() => setShowForm((v) => !v)}>
-            {showForm ? "Đóng biểu mẫu" : "Tạo bài viết"}
+          <button
+            type="button"
+            className="primary-btn"
+            onClick={() => setShowForm((v) => !v)}
+          >
+            {showForm ? "Đóng biểu mẫu" : "+ Tạo bài viết"}
           </button>
 
-          <button type="button" onClick={() => setShowFeed((prev) => !prev)}>
+          <button
+            type="button"
+            className="secondary-btn"
+            onClick={() => setShowFeed((prev) => !prev)}
+          >
             {showFeed ? "Ẩn bảng tin" : "Hiện bảng tin"}
           </button>
         </div>
@@ -84,7 +92,7 @@ function App() {
 
         <section className="filter-bar">
           <div className="filter-controls">
-            <div>
+            <div className="topic-control">
               <label htmlFor="topic-filter">Chủ đề: </label>
               <select
                 id="topic-filter"
@@ -99,7 +107,9 @@ function App() {
               </select>
             </div>
 
-            <label className="liked-filter">
+            <label
+              className={likedOnly ? "liked-filter is-active" : "liked-filter"}
+            >
               <input
                 type="checkbox"
                 checked={likedOnly}
@@ -110,8 +120,9 @@ function App() {
           </div>
 
           <div className="filter-status">
-            <span>
-              Đang hiển thị {filteredPosts.length}/{posts.length} bài viết
+            <span className="filter-counter">
+              Đang hiển thị <strong>{filteredPosts.length}</strong>/{posts.length}{" "}
+              bài viết
             </span>
             {hasActiveFilter && (
               <button
