@@ -141,3 +141,78 @@ button:hover {
   font-size: 12px;
   font-weight: bold;
 }
+
+/* Conditional Rendering & Bộ lọc - Buổi 7 */
+.empty-feed {
+  padding: 22px;
+  border-radius: 10px;
+  background: #eef7ff;
+  color: #15527b;
+}
+
+.post-card button {
+  margin: 6px 8px 6px 0;
+  cursor: pointer;
+}
+
+select {
+  padding: 8px;
+  border-radius: 6px;
+  margin: 8px;
+}
+
+.form-group select {
+  margin: 0;
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
+.filter-bar {
+  background: white;
+  border-radius: 12px;
+  padding: 14px 18px;
+  margin-bottom: 16px;
+  box-shadow: 0 2px 8px #0001;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.filter-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px;
+}
+
+.liked-filter {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+}
+
+.filter-status {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  font-size: 14px;
+  color: #475569;
+}
+
+.reset-filter-btn {
+  background: #64748b;
+  padding: 6px 12px;
+  font-size: 13px;
+}
+
+.reset-filter-btn:hover {
+  background: #475569;
+}
