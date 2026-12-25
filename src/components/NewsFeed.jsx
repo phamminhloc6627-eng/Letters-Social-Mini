@@ -11,18 +11,26 @@ function NewsFeed({ posts, onLike }) {
 
   if (posts.length === 0) {
     return (
-      <p className="empty-feed">
-        Chưa có bài viết nào. Hãy đăng bài đầu tiên!
-      </p>
+      <div className="empty-feed">
+        <div className="empty-feed-icon" aria-hidden="true">
+          ✦
+        </div>
+        <p>Chưa có bài viết nào. Hãy đăng bài đầu tiên!</p>
+      </div>
     );
   }
 
   return (
     <section className="feed">
-      <h2>Bảng tin ({posts.length} bài viết)</h2>
-      {posts.map((post) => (
-        <PostCard key={post.id} post={post} onLike={onLike} />
-      ))}
+      <div className="feed-header">
+        <h2>Bảng tin</h2>
+        <span className="feed-count-badge">{posts.length} bài viết</span>
+      </div>
+      <div className="feed-list">
+        {posts.map((post) => (
+          <PostCard key={post.id} post={post} onLike={onLike} />
+        ))}
+      </div>
     </section>
   );
 }

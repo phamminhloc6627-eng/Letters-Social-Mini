@@ -173,10 +173,16 @@ function App() {
 
             <button
               type="button"
-              className="secondary-btn"
+              className="secondary-btn reload-btn"
               onClick={handleReloadPosts}
               disabled={loading || reloading}
             >
+              <span
+                className={reloading ? "btn-icon is-spinning" : "btn-icon"}
+                aria-hidden="true"
+              >
+                ↻
+              </span>
               {reloading ? "Đang tải lại..." : "Tải lại từ API"}
             </button>
           </div>
@@ -274,16 +280,21 @@ function App() {
 
         {loading && (
           <p role="status" className="status-banner is-loading">
+            <span className="spinner" aria-hidden="true" />
             Đang tải bài viết từ API...
           </p>
         )}
         {reloading && (
           <p role="status" className="status-banner is-loading">
+            <span className="spinner" aria-hidden="true" />
             Đang tải lại bài viết từ API...
           </p>
         )}
         {error && (
           <p role="alert" className="status-banner is-error">
+            <span className="status-icon" aria-hidden="true">
+              !
+            </span>
             {error}. Đang dùng dữ liệu mẫu.
           </p>
         )}

@@ -69,44 +69,65 @@ function CreatePostForm({ onAddPost, isSubmitting = false }) {
     }
   }
 
+  const remainingChars = MAX_CONTENT_LENGTH - content.length;
+  const counterClass =
+    remainingChars < 0
+      ? "char-counter is-over"
+      : remainingChars <= 30
+        ? "char-counter is-near"
+        : "char-counter";
+
   return (
     <section className="post-form-card">
-      <h2>Tạo bài viết mới</h2>
+      <div className="post-form-header">
+        <h2>Tạo bài viết mới</h2>
+        <span className="post-form-subtitle">
+          Gửi bài viết qua JSONPlaceholder API
+        </span>
+      </div>
       <form onSubmit={handleSubmit} className="post-form" noValidate>
-        <div className="form-group">
-          <label htmlFor="author">Tên tác giả</label>
-          <input
-            id="author"
-            type="text"
-            placeholder="Nhập họ tên của bạn..."
-            value={author}
-            onChange={(e) => {
-              setAuthor(e.target.value);
-              if (errors.author) setErrors((prev) => ({ ...prev, author: "" }));
-            }}
-          />
-          {errors.author && <small className="error-text">{errors.author}</small>}
+        <div className="form-row">
+          <div className="form-group">
+            <label htmlFor="author">Tên tác giả</label>
+            <input
+              id="author"
+              type="text"
+              placeholder="Nhập họ tên của bạn..."
+              value={author}
+              onChange={(e) => {
+                setAuthor(e.target.value);
+                if (errors.author)
+                  setErrors((prev) => ({ ...prev, author: "" }));
+              }}
+            />
+            {errors.author && (
+              <small className="error-text">{errors.author}</small>
+            )}
+          </div>
+
+          <div className="form-group">
+            <label htmlFor="topic">Chủ đề</label>
+            <select
+              id="topic"
+              value={topic}
+              onChange={(e) => setTopic(e.target.value)}
+            >
+              <option value="React">React</option>
+              <option value="JavaScript">JavaScript</option>
+              <option value="UI/UX">UI/UX</option>
+              <option value="Chia sẻ học tập">Chia sẻ học tập</option>
+              <option value="Công nghệ">Công nghệ</option>
+            </select>
+          </div>
         </div>
 
         <div className="form-group">
-          <label htmlFor="topic">Chủ đề</label>
-          <select
-            id="topic"
-            value={topic}
-            onChange={(e) => setTopic(e.target.value)}
-          >
-            <option value="React">React</option>
-            <option value="JavaScript">JavaScript</option>
-            <option value="UI/UX">UI/UX</option>
-            <option value="Chia sẻ học tập">Chia sẻ học tập</option>
-            <option value="Công nghệ">Công nghệ</option>
-          </select>
-        </div>
-
-        <div className="form-group">
-          <label htmlFor="content">
-            Nội dung bài viết ({content.length}/{MAX_CONTENT_LENGTH})
-          </label>
+          <div className="label-row">
+            <label htmlFor="content">Nội dung bài viết</label>
+            <span className={counterClass}>
+              {content.length}/{MAX_CONTENT_LENGTH}
+            </span>
+          </div>
           <textarea
             id="content"
             rows="3"
@@ -114,15 +135,24 @@ function CreatePostForm({ onAddPost, isSubmitting = false }) {
             value={content}
             onChange={(e) => {
               setContent(e.target.value);
-              if (errors.content) setErrors((prev) => ({ ...prev, content: "" }));
+              if (errors.content)
+                setErrors((prev) => ({ ...prev, content: "" }));
             }}
           />
-          {errors.content && <small className="error-text">{errors.content}</small>}
+          {errors.content && (
+            <small className="error-text">{errors.content}</small>
+          )}
         </div>
 
-        <button type="submit" disabled={isSubmitting}>
-          {isSubmitting ? "Đang gửi..." : "Đăng bài"}
-        </button>
+        <div className="form-actions">
+          <button
+            type="submit"
+            className="primary-btn submit-btn"
+            disabled={isSubmitting}
+          >
+            {isSubmitting ? "Đang gửi..." : "Đăng bài"}
+          </button>
+        </div>
       </form>
     </section>
   );
