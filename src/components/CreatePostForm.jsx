@@ -10,7 +10,7 @@ function sanitizeText(rawText) {
     .trim(); // Xóa khoảng trắng dư ở đầu và cuối
 }
 
-function CreatePostForm({ onAddPost }) {
+function CreatePostForm({ onAddPost, isSubmitting = false }) {
   const [author, setAuthor] = useState("");
   const [topic, setTopic] = useState("React");
   const [content, setContent] = useState("");
@@ -36,8 +36,9 @@ function CreatePostForm({ onAddPost }) {
     return nextErrors;
   }
 
-  function handleSubmit(e) {
+  async function handleSubmit(e) {
     e.preventDefault();
+    if (isSubmitting) return;
 
     // Bước 1: Khử trùng dữ liệu trước khi kiểm tra
     const cleanAuthor = sanitizeText(author);
@@ -50,18 +51,22 @@ function CreatePostForm({ onAddPost }) {
       return;
     }
 
-    // Bước 3: Truyền dữ liệu hợp lệ lên component cha (App)
-    onAddPost({
+    setErrors({});
+
+    // Bước 3: Truyền dữ liệu hợp lệ lên component cha (App) và chờ kết quả POST
+    const isSuccess = await onAddPost({
       author: cleanAuthor,
       topic,
       content: cleanContent,
     });
 
-    // Bước 4: Đặt lại form về trạng thái ban đầu
-    setAuthor("");
-    setTopic("React");
-    setContent("");
-    setErrors({});
+    // Bước 4: Chỉ đặt lại form khi gửi bài viết thành công
+    if (isSuccess !== false) {
+      setAuthor("");
+      setTopic("React");
+      setContent("");
+      setErrors({});
+    }
   }
 
   return (
@@ -94,6 +99,7 @@ function CreatePostForm({ onAddPost }) {
             <option value="JavaScript">JavaScript</option>
             <option value="UI/UX">UI/UX</option>
             <option value="Chia sẻ học tập">Chia sẻ học tập</option>
+            <option value="Công nghệ">Công nghệ</option>
           </select>
         </div>
 
@@ -114,7 +120,9 @@ function CreatePostForm({ onAddPost }) {
           {errors.content && <small className="error-text">{errors.content}</small>}
         </div>
 
-        <button type="submit">Đăng bài</button>
+        <button type="submit" disabled={isSubmitting}>
+          {isSubmitting ? "Đang gửi..." : "Đăng bài"}
+        </button>
       </form>
     </section>
   );

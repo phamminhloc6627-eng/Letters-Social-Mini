@@ -1,9 +1,18 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Header from "./components/Header";
 import CreatePostForm from "./components/CreatePostForm";
 import NewsFeed from "./components/NewsFeed";
 import Footer from "./components/Footer";
 import { initialPosts } from "./data/posts";
+import { getPosts, sendPost } from "./services/postService";
+
+function mergeUniquePosts(currentPosts, incomingPosts) {
+  const existingIds = new Set(currentPosts.map((post) => post.id));
+  const uniqueIncoming = incomingPosts.filter(
+    (post) => !existingIds.has(post.id)
+  );
+  return [...currentPosts, ...uniqueIncoming];
+}
 
 function App() {
   const [posts, setPosts] = useState(initialPosts);
@@ -12,27 +21,104 @@ function App() {
   const [selectedTopic, setSelectedTopic] = useState("Tất cả");
   const [likedOnly, setLikedOnly] = useState(false);
 
-  console.log("Render App");
+  // State kết nối REST API (Buổi 8)
+  const [loading, setLoading] = useState(true);
+  const [reloading, setReloading] = useState(false);
+  const [error, setError] = useState("");
+  const [sending, setSending] = useState(false);
+  const [sendError, setSendError] = useState("");
+  const reloadControllerRef = useRef(null);
 
-  function handleAddPost(newPostData) {
-    const now = new Date();
-    const formattedTime = now.toLocaleTimeString("vi-VN", {
-      hour: "2-digit",
-      minute: "2-digit",
-    });
+  useEffect(() => {
+    const controller = new AbortController();
 
-    const newPost = {
-      id: Date.now(),
-      author: newPostData.author,
-      topic: newPostData.topic,
-      time: formattedTime,
-      content: newPostData.content,
-      likes: 0,
-      liked: false,
+    async function loadPosts() {
+      try {
+        setLoading(true);
+        setError("");
+        const apiPosts = await getPosts(controller.signal);
+        setPosts((current) => mergeUniquePosts(current, apiPosts));
+      } catch (err) {
+        if (err.name !== "AbortError") {
+          setError(err.message);
+        }
+      } finally {
+        if (!controller.signal.aborted) {
+          setLoading(false);
+        }
+      }
+    }
+
+    loadPosts();
+    return () => {
+      controller.abort();
+      reloadControllerRef.current?.abort();
     };
+  }, []);
 
-    // Thêm bài viết mới lên đầu danh sách theo nguyên tắc bất biến
-    setPosts((prev) => [newPost, ...prev]);
+  useEffect(() => {
+    document.title = `Letters Social Mini - ${posts.length} bài viết`;
+  }, [posts.length]);
+
+  async function handleReloadPosts() {
+    if (loading || reloading) return;
+
+    reloadControllerRef.current?.abort();
+    const controller = new AbortController();
+    reloadControllerRef.current = controller;
+
+    try {
+      setReloading(true);
+      setError("");
+      const apiPosts = await getPosts(controller.signal);
+      setPosts((current) => mergeUniquePosts(current, apiPosts));
+    } catch (err) {
+      if (err.name !== "AbortError") {
+        setError(err.message);
+      }
+    } finally {
+      if (!controller.signal.aborted) {
+        setReloading(false);
+      }
+    }
+  }
+
+  async function handleAddPost(newPostData) {
+    try {
+      setSending(true);
+      setSendError("");
+      await sendPost(newPostData);
+
+      const now = new Date();
+      const formattedTime = now.toLocaleTimeString("vi-VN", {
+        hour: "2-digit",
+        minute: "2-digit",
+      });
+
+      const localPost = {
+        id: `local-${Date.now()}`,
+        author: newPostData.author,
+        topic: newPostData.topic,
+        time: formattedTime,
+        content: newPostData.content,
+        likes: 0,
+        liked: false,
+        comments: [],
+      };
+
+      // Thêm bài viết mới lên đầu danh sách theo nguyên tắc bất biến
+      setPosts((current) => [localPost, ...current]);
+      setShowForm(false);
+      setShowFeed(true);
+      setSelectedTopic("Tất cả");
+      setLikedOnly(false);
+      return true;
+    } catch (err) {
+      setSendError(err.message);
+      return false;
+    } finally {
+      setSending(false);
+    }
   }
 
   function handleLike(id) {
@@ -54,6 +140,11 @@ function App() {
     setLikedOnly(false);
   }
 
+  function handleToggleForm() {
+    setShowForm((prev) => !prev);
+    setSendError("");
+  }
+
   const filteredPosts = posts.filter(
     (post) =>
       (selectedTopic === "Tất cả" || post.topic === selectedTopic) &&
@@ -61,23 +152,34 @@ function App() {
   );
 
   const hasActiveFilter = selectedTopic !== "Tất cả" || likedOnly;
-
-  useEffect(() => {
-    document.title = `Letters Social - ${posts.length} bài viết`;
-  }, [posts.length]);
+  const apiPostCount = posts.filter((post) =>
+    String(post.id).startsWith("api-")
+  ).length;
+  const localPostCount = posts.length - apiPostCount;
 
   return (
     <>
       <Header />
       <main className="page">
         <div className="toolbar">
-          <button
-            type="button"
-            className="primary-btn"
-            onClick={() => setShowForm((v) => !v)}
-          >
-            {showForm ? "Đóng biểu mẫu" : "+ Tạo bài viết"}
-          </button>
+          <div className="toolbar-group">
+            <button
+              type="button"
+              className="primary-btn"
+              onClick={handleToggleForm}
+            >
+              {showForm ? "Đóng biểu mẫu" : "+ Tạo bài viết"}
+            </button>
+
+            <button
+              type="button"
+              className="secondary-btn"
+              onClick={handleReloadPosts}
+              disabled={loading || reloading}
+            >
+              {reloading ? "Đang tải lại..." : "Tải lại từ API"}
+            </button>
+          </div>
 
           <button
             type="button"
@@ -88,7 +190,24 @@ function App() {
           </button>
         </div>
 
-        {showForm && <CreatePostForm onAddPost={handleAddPost} />}
+        {showForm && (
+          <div>
+            {sending && (
+              <p role="status" className="status-banner is-loading">
+                Đang gửi bài viết...
+              </p>
+            )}
+            {sendError && (
+              <p role="alert" className="status-banner is-error">
+                {sendError}
+              </p>
+            )}
+            <CreatePostForm
+              onAddPost={handleAddPost}
+              isSubmitting={sending}
+            />
+          </div>
+        )}
 
         <section className="filter-bar">
           <div className="filter-controls">
@@ -104,6 +223,7 @@ function App() {
                 <option value="JavaScript">JavaScript</option>
                 <option value="UI/UX">UI/UX</option>
                 <option value="Chia sẻ học tập">Chia sẻ học tập</option>
+                <option value="Công nghệ">Công nghệ</option>
               </select>
             </div>
 
@@ -120,10 +240,26 @@ function App() {
           </div>
 
           <div className="filter-status">
-            <span className="filter-counter">
-              Đang hiển thị <strong>{filteredPosts.length}</strong>/{posts.length}{" "}
-              bài viết
-            </span>
+            <div className="filter-summary">
+              <span className="filter-counter">
+                Đang hiển thị <strong>{filteredPosts.length}</strong>/
+                {posts.length} bài viết
+              </span>
+              {(localPostCount > 0 || apiPostCount > 0) && (
+                <div className="post-stats">
+                  {localPostCount > 0 && (
+                    <span className="stat-pill is-local">
+                      Bài cục bộ: <strong>{localPostCount}</strong>
+                    </span>
+                  )}
+                  {apiPostCount > 0 && (
+                    <span className="stat-pill is-api">
+                      Bài từ API: <strong>{apiPostCount}</strong>
+                    </span>
+                  )}
+                </div>
+              )}
+            </div>
             {hasActiveFilter && (
               <button
                 type="button"
@@ -135,6 +271,22 @@ function App() {
             )}
           </div>
         </section>
+
+        {loading && (
+          <p role="status" className="status-banner is-loading">
+            Đang tải bài viết từ API...
+          </p>
+        )}
+        {reloading && (
+          <p role="status" className="status-banner is-loading">
+            Đang tải lại bài viết từ API...
+          </p>
+        )}
+        {error && (
+          <p role="alert" className="status-banner is-error">
+            {error}. Đang dùng dữ liệu mẫu.
+          </p>
+        )}
 
         {showFeed && <NewsFeed posts={filteredPosts} onLike={handleLike} />}
       </main>
