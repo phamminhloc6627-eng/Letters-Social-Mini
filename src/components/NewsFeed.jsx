@@ -1,7 +1,16 @@
 import { useEffect } from "react";
 import PostCard from "./PostCard";
 
-function NewsFeed({ posts, onLike }) {
+function NewsFeed({
+  posts,
+  hasActiveFilter,
+  onLike,
+  onEdit,
+  onDelete,
+  onAddComment,
+  onDeleteComment,
+  onViewLocation,
+}) {
   console.log("Render NewsFeed");
 
   useEffect(() => {
@@ -13,9 +22,13 @@ function NewsFeed({ posts, onLike }) {
     return (
       <div className="empty-feed">
         <div className="empty-feed-icon" aria-hidden="true">
-          ✦
+          
         </div>
-        <p>Chưa có bài viết nào. Hãy đăng bài đầu tiên!</p>
+        <p>
+          {hasActiveFilter
+            ? "Không tìm thấy bài viết nào phù hợp với từ khóa hoặc bộ lọc hiện tại."
+            : "Chưa có bài viết nào. Hãy đăng bài đầu tiên!"}
+        </p>
       </div>
     );
   }
@@ -28,7 +41,16 @@ function NewsFeed({ posts, onLike }) {
       </div>
       <div className="feed-list">
         {posts.map((post) => (
-          <PostCard key={post.id} post={post} onLike={onLike} />
+          <PostCard
+            key={post.id}
+            post={post}
+            onLike={onLike}
+            onEdit={onEdit}
+            onDelete={onDelete}
+            onAddComment={onAddComment}
+            onDeleteComment={onDeleteComment}
+            onViewLocation={onViewLocation}
+          />
         ))}
       </div>
     </section>

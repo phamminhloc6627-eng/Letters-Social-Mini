@@ -5,19 +5,37 @@ import NewsFeed from "./components/NewsFeed";
 import Footer from "./components/Footer";
 import { initialPosts } from "./data/posts";
 import { getPosts, sendPost } from "./services/postService";
+import { TOPICS, formatCurrentTime } from "./utils/text";
+import {
+  loadDeletedIds,
+  loadSavedPosts,
+  normalizePost,
+  saveDeletedIds,
+  savePosts,
+} from "./utils/storage";
 
-function mergeUniquePosts(currentPosts, incomingPosts) {
-  const existingIds = new Set(currentPosts.map((post) => post.id));
-  const uniqueIncoming = incomingPosts.filter(
-    (post) => !existingIds.has(post.id)
-  );
+function mergeUniquePosts(currentPosts, incomingPosts, blockedIds = []) {
+  const existingIds = new Set(currentPosts.map((post) => String(post.id)));
+  const deletedSet = new Set(blockedIds.map((id) => String(id)));
+  const uniqueIncoming = incomingPosts
+    .filter(
+      (post) =>
+        !existingIds.has(String(post.id)) && !deletedSet.has(String(post.id))
+    )
+    .map(normalizePost);
   return [...currentPosts, ...uniqueIncoming];
 }
 
 function App() {
-  const [posts, setPosts] = useState(initialPosts);
+  const [posts, setPosts] = useState(() => loadSavedPosts(initialPosts));
+  const [deletedIds, setDeletedIds] = useState(() => loadDeletedIds());
   const [showFeed, setShowFeed] = useState(true);
   const [showForm, setShowForm] = useState(false);
+  const [showMap, setShowMap] = useState(true);
+  const [selectedLocation, setSelectedLocation] = useState(null);
+  const [attachedLocation, setAttachedLocation] = useState(null);
+  const [mapFocusLocation, setMapFocusLocation] = useState(null);
+  const [searchQuery, setSearchQuery] = useState("");
   const [selectedTopic, setSelectedTopic] = useState("Tất cả");
   const [likedOnly, setLikedOnly] = useState(false);
 
@@ -28,6 +46,17 @@ function App() {
   const [sending, setSending] = useState(false);
   const [sendError, setSendError] = useState("");
   const reloadControllerRef = useRef(null);
+  const deletedIdsRef = useRef(deletedIds);
+
+  useEffect(() => {
+    deletedIdsRef.current = deletedIds;
+    saveDeletedIds(deletedIds);
+  }, [deletedIds]);
+
+  // Tự động lưu toàn bộ bài viết, lượt thích, chỉnh sửa & bình luận vào localStorage
+  useEffect(() => {
+    savePosts(posts);
+  }, [posts]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -37,7 +66,9 @@ function App() {
         setLoading(true);
         setError("");
         const apiPosts = await getPosts(controller.signal);
-        setPosts((current) => mergeUniquePosts(current, apiPosts));
+        setPosts((current) =>
+          mergeUniquePosts(current, apiPosts, deletedIdsRef.current)
+        );
       } catch (err) {
         if (err.name !== "AbortError") {
           setError(err.message);
@@ -71,6 +102,10 @@ function App() {
       setReloading(true);
       setError("");
       const apiPosts = await getPosts(controller.signal);
+      // Cho phép tải lại cả bài API đã xóa trước đó nếu người dùng chủ động nhấn Tải lại
+      setDeletedIds((prev) =>
+        prev.filter((id) => !String(id).startsWith("api-"))
+      );
       setPosts((current) => mergeUniquePosts(current, apiPosts));
     } catch (err) {
       if (err.name !== "AbortError") {
@@ -89,27 +124,26 @@ function App() {
       setSendError("");
       await sendPost(newPostData);
 
-      const now = new Date();
-      const formattedTime = now.toLocaleTimeString("vi-VN", {
-        hour: "2-digit",
-        minute: "2-digit",
-      });
-
-      const localPost = {
+      const localPost = normalizePost({
         id: `local-${Date.now()}`,
         author: newPostData.author,
         topic: newPostData.topic,
-        time: formattedTime,
+        time: formatCurrentTime(),
         content: newPostData.content,
+        image: newPostData.image || "",
+        location: newPostData.location || null,
         likes: 0,
         liked: false,
+        edited: false,
         comments: [],
-      };
+      });
 
       // Thêm bài viết mới lên đầu danh sách theo nguyên tắc bất biến
       setPosts((current) => [localPost, ...current]);
       setShowForm(false);
+      setAttachedLocation(null);
       setShowFeed(true);
+      setSearchQuery("");
       setSelectedTopic("Tất cả");
       setLikedOnly(false);
       return true;
@@ -121,14 +155,110 @@ function App() {
     }
   }
 
-  function handleLike(id) {
+  function handleReact(id, reactionKey) {
+    setPosts((current) =>
+      current.map((post) => {
+        if (post.id !== id) return post;
+
+        const currentReaction = post.userReaction || null;
+        const nextReactions = { ...(post.reactions || {}) };
+
+        // Nếu bấm lại đúng cảm xúc đang chọn (hoặc bấm nút Thích khi đã có cảm xúc) => bỏ cảm xúc
+        const chosenKey = reactionKey || (currentReaction ? currentReaction : "like");
+
+        if (currentReaction === chosenKey) {
+          nextReactions[currentReaction] = Math.max(
+            0,
+            (nextReactions[currentReaction] || 1) - 1
+          );
+          return {
+            ...post,
+            liked: false,
+            userReaction: null,
+            likes: Math.max(0, post.likes - 1),
+            reactions: nextReactions,
+          };
+        }
+
+        // Nếu đổi từ cảm xúc cũ sang cảm xúc mới
+        if (currentReaction) {
+          nextReactions[currentReaction] = Math.max(
+            0,
+            (nextReactions[currentReaction] || 1) - 1
+          );
+          nextReactions[chosenKey] = (nextReactions[chosenKey] || 0) + 1;
+          return {
+            ...post,
+            liked: true,
+            userReaction: chosenKey,
+            reactions: nextReactions,
+          };
+        }
+
+        // Chọn cảm xúc mới lần đầu
+        nextReactions[chosenKey] = (nextReactions[chosenKey] || 0) + 1;
+        return {
+          ...post,
+          liked: true,
+          userReaction: chosenKey,
+          likes: post.likes + 1,
+          reactions: nextReactions,
+        };
+      })
+    );
+  }
+
+  function handleEditPost(id, updates) {
     setPosts((current) =>
       current.map((post) =>
         post.id === id
           ? {
               ...post,
-              liked: !post.liked,
-              likes: post.likes + (post.liked ? -1 : 1),
+              topic: updates.topic,
+              content: updates.content,
+              image:
+                updates.image !== undefined ? updates.image : post.image || "",
+              edited: true,
+            }
+          : post
+      )
+    );
+  }
+
+  function handleDeletePost(id) {
+    setPosts((current) => current.filter((post) => post.id !== id));
+    setDeletedIds((prev) => (prev.includes(id) ? prev : [...prev, id]));
+  }
+
+  function handleAddComment(postId, commentData) {
+    const newComment = {
+      id: `cmt-${Date.now()}`,
+      author: commentData.author,
+      content: commentData.content,
+      time: formatCurrentTime(),
+    };
+
+    setPosts((current) =>
+      current.map((post) =>
+        post.id === postId
+          ? {
+              ...post,
+              comments: [...(post.comments || []), newComment],
+            }
+          : post
+      )
+    );
+  }
+
+  function handleDeleteComment(postId, commentId) {
+    setPosts((current) =>
+      current.map((post) =>
+        post.id === postId
+          ? {
+              ...post,
+              comments: (post.comments || []).filter(
+                (comment) => comment.id !== commentId
+              ),
             }
           : post
       )
@@ -136,8 +266,20 @@ function App() {
   }
 
   function handleResetFilters() {
+    setSearchQuery("");
     setSelectedTopic("Tất cả");
     setLikedOnly(false);
+  }
+
+  function handleBrandClick() {
+    handleResetFilters();
+    setShowFeed(true);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  function handleSelectFeedMode(mode) {
+    setShowFeed(true);
+    setLikedOnly(mode === "liked");
   }
 
   function handleToggleForm() {
@@ -145,13 +287,46 @@ function App() {
     setSendError("");
   }
 
-  const filteredPosts = posts.filter(
-    (post) =>
-      (selectedTopic === "Tất cả" || post.topic === selectedTopic) &&
-      (!likedOnly || post.liked)
-  );
+  function scrollToFooterMap() {
+    setShowMap(true);
+    setTimeout(() => {
+      document
+        .getElementById("footer-map")
+        ?.scrollIntoView({ behavior: "smooth", block: "center" });
+    }, 60);
+  }
 
-  const hasActiveFilter = selectedTopic !== "Tất cả" || likedOnly;
+  function handleUseLocationForPost() {
+    if (!selectedLocation) return;
+    setAttachedLocation(selectedLocation);
+    setShowForm(true);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  function handleViewPostLocation(location) {
+    setSelectedLocation(location);
+    setMapFocusLocation(location);
+    scrollToFooterMap();
+  }
+
+  const normalizedSearch = searchQuery.trim().toLowerCase();
+
+  const filteredPosts = posts.filter((post) => {
+    const matchesTopic =
+      selectedTopic === "Tất cả" || post.topic === selectedTopic;
+    const matchesLiked = !likedOnly || post.liked;
+    const matchesSearch =
+      !normalizedSearch ||
+      post.author.toLowerCase().includes(normalizedSearch) ||
+      post.content.toLowerCase().includes(normalizedSearch) ||
+      (post.topic || "").toLowerCase().includes(normalizedSearch);
+
+    return matchesTopic && matchesLiked && matchesSearch;
+  });
+
+  const hasActiveFilter =
+    selectedTopic !== "Tất cả" || likedOnly || normalizedSearch !== "";
+  const likedCount = posts.filter((post) => post.liked).length;
   const apiPostCount = posts.filter((post) =>
     String(post.id).startsWith("api-")
   ).length;
@@ -159,44 +334,45 @@ function App() {
 
   return (
     <>
-      <Header />
+      <Header
+        searchQuery={searchQuery}
+        onSearchChange={setSearchQuery}
+        likedOnly={likedOnly}
+        onSelectFeedMode={handleSelectFeedMode}
+        totalPosts={posts.length}
+        likedCount={likedCount}
+        showMap={showMap}
+        onToggleMap={scrollToFooterMap}
+        showForm={showForm}
+        onToggleForm={handleToggleForm}
+        loading={loading}
+        reloading={reloading}
+        onReloadPosts={handleReloadPosts}
+        onBrandClick={handleBrandClick}
+      />
+
       <main className="page">
-        <div className="toolbar">
-          <div className="toolbar-group">
+        {!showForm ? (
+          <section className="quick-composer" aria-label="Tạo bài viết nhanh">
+            <div className="composer-avatar" aria-hidden="true">
+              LS
+            </div>
             <button
               type="button"
-              className="primary-btn"
+              className="composer-trigger"
               onClick={handleToggleForm}
             >
-              {showForm ? "Đóng biểu mẫu" : "+ Tạo bài viết"}
+              Bạn đang nghĩ gì hôm nay?
             </button>
-
             <button
               type="button"
-              className="secondary-btn reload-btn"
-              onClick={handleReloadPosts}
-              disabled={loading || reloading}
+              className="primary-btn composer-submit-cta"
+              onClick={handleToggleForm}
             >
-              <span
-                className={reloading ? "btn-icon is-spinning" : "btn-icon"}
-                aria-hidden="true"
-              >
-                ↻
-              </span>
-              {reloading ? "Đang tải lại..." : "Tải lại từ API"}
+              + Đăng bài
             </button>
-          </div>
-
-          <button
-            type="button"
-            className="secondary-btn"
-            onClick={() => setShowFeed((prev) => !prev)}
-          >
-            {showFeed ? "Ẩn bảng tin" : "Hiện bảng tin"}
-          </button>
-        </div>
-
-        {showForm && (
+          </section>
+        ) : (
           <div>
             {sending && (
               <p role="status" className="status-banner is-loading">
@@ -210,39 +386,32 @@ function App() {
             )}
             <CreatePostForm
               onAddPost={handleAddPost}
+              onClose={handleToggleForm}
+              attachedLocation={attachedLocation}
+              onClearLocation={() => setAttachedLocation(null)}
+              onOpenMap={scrollToFooterMap}
               isSubmitting={sending}
             />
           </div>
         )}
 
         <section className="filter-bar">
-          <div className="filter-controls">
-            <div className="topic-control">
-              <label htmlFor="topic-filter">Chủ đề: </label>
-              <select
-                id="topic-filter"
-                value={selectedTopic}
-                onChange={(e) => setSelectedTopic(e.target.value)}
+          <div className="topic-pills-row" role="group" aria-label="Lọc theo chủ đề">
+            {["Tất cả", ...TOPICS].map((topicOption) => (
+              <button
+                key={topicOption}
+                type="button"
+                className={
+                  selectedTopic === topicOption
+                    ? "topic-pill-btn is-active"
+                    : "topic-pill-btn"
+                }
+                onClick={() => setSelectedTopic(topicOption)}
+                aria-pressed={selectedTopic === topicOption}
               >
-                <option value="Tất cả">Tất cả</option>
-                <option value="React">React</option>
-                <option value="JavaScript">JavaScript</option>
-                <option value="UI/UX">UI/UX</option>
-                <option value="Chia sẻ học tập">Chia sẻ học tập</option>
-                <option value="Công nghệ">Công nghệ</option>
-              </select>
-            </div>
-
-            <label
-              className={likedOnly ? "liked-filter is-active" : "liked-filter"}
-            >
-              <input
-                type="checkbox"
-                checked={likedOnly}
-                onChange={(e) => setLikedOnly(e.target.checked)}
-              />
-              Chỉ xem bài đã thích
-            </label>
+                {topicOption}
+              </button>
+            ))}
           </div>
 
           <div className="filter-status">
@@ -263,18 +432,34 @@ function App() {
                       Bài từ API: <strong>{apiPostCount}</strong>
                     </span>
                   )}
+                  <span
+                    className="stat-pill is-saved"
+                    title="Tự động lưu bài viết, chỉnh sửa và bình luận vào localStorage"
+                  >
+                    ✓ Đã lưu cục bộ
+                  </span>
                 </div>
               )}
             </div>
-            {hasActiveFilter && (
+
+            <div className="filter-right-actions">
+              {hasActiveFilter && (
+                <button
+                  type="button"
+                  className="reset-filter-btn"
+                  onClick={handleResetFilters}
+                >
+                  Xóa bộ lọc
+                </button>
+              )}
               <button
                 type="button"
-                className="reset-filter-btn"
-                onClick={handleResetFilters}
+                className="feed-visibility-btn"
+                onClick={() => setShowFeed((prev) => !prev)}
               >
-                Xóa bộ lọc
+                {showFeed ? "Ẩn bảng tin" : "Hiện bảng tin"}
               </button>
-            )}
+            </div>
           </div>
         </section>
 
@@ -299,9 +484,39 @@ function App() {
           </p>
         )}
 
-        {showFeed && <NewsFeed posts={filteredPosts} onLike={handleLike} />}
+        {showFeed && (
+          <NewsFeed
+            posts={filteredPosts}
+            hasActiveFilter={hasActiveFilter}
+            onLike={handleReact}
+            onEdit={handleEditPost}
+            onDelete={handleDeletePost}
+            onAddComment={handleAddComment}
+            onDeleteComment={handleDeleteComment}
+            onViewLocation={handleViewPostLocation}
+          />
+        )}
       </main>
-      <Footer />
+      <Footer
+        showMap={showMap}
+        onToggleMap={() => setShowMap((prev) => !prev)}
+        selectedLocation={selectedLocation}
+        onLocationChange={setSelectedLocation}
+        mapFocusLocation={mapFocusLocation}
+        onUseLocationForPost={handleUseLocationForPost}
+        onNavigateFeed={() => {
+          handleSelectFeedMode("all");
+          window.scrollTo({ top: 0, behavior: "smooth" });
+        }}
+        onNavigateLiked={() => {
+          handleSelectFeedMode("liked");
+          window.scrollTo({ top: 0, behavior: "smooth" });
+        }}
+        onOpenCompose={() => {
+          setShowForm(true);
+          window.scrollTo({ top: 0, behavior: "smooth" });
+        }}
+      />
     </>
   );
 }

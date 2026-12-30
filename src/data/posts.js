@@ -7,6 +7,15 @@ export const initialPosts = [
     content: "Hôm nay bắt đầu hành trình học React với Vite!",
     likes: 4,
     liked: false,
+    reactions: { like: 2, love: 1, haha: 1 },
+    comments: [
+      {
+        id: "cmt-101",
+        author: "Nguyễn Thảo Vy",
+        time: "08:22",
+        content: "Chúc bạn học thật tốt nhé, Vite chạy HMR cực nhanh luôn!",
+      },
+    ],
   },
   {
     id: 2,
@@ -17,6 +26,15 @@ export const initialPosts = [
       "Mình vừa tách giao diện thành các Component đầu tiên như Header, NewsFeed, PostCard và Footer. Việc chia nhỏ giao diện giúp code gọn gàng hơn, dễ bảo trì và tái sử dụng rất thuận tiện trong các buổi học tiếp theo.",
     likes: 7,
     liked: false,
+    reactions: { love: 4, like: 2, wow: 1 },
+    comments: [
+      {
+        id: "cmt-102",
+        author: "Trần Đức Anh",
+        time: "09:18",
+        content: "Tách component rõ ràng nhìn code dễ đọc hơn hẳn!",
+      },
+    ],
   },
   {
     id: 3,
@@ -26,6 +44,7 @@ export const initialPosts = [
     content: "Truyền dữ liệu qua Props giúp tái sử dụng giao diện rất gọn.",
     likes: 3,
     liked: false,
+    comments: [],
   },
   {
     id: 4,
@@ -35,6 +54,8 @@ export const initialPosts = [
     content: "Khi State thay đổi, React tự động cập nhật lại giao diện.",
     likes: 9,
     liked: false,
+    reactions: { like: 4, haha: 3, wow: 2 },
+    comments: [],
   },
   {
     id: 5,
@@ -44,6 +65,7 @@ export const initialPosts = [
     content: "Cùng nhau hoàn thiện ứng dụng Letters Social Mini nào!",
     likes: 5,
     liked: false,
+    comments: [],
   },
   {
     id: 6,
@@ -54,6 +76,7 @@ export const initialPosts = [
       "Đã hiểu rõ vòng đời mount, unmount và cleanup trong useEffect cũng như cách dùng toán tử điều kiện trong JSX. Khi kết hợp state và filter hợp lý, bảng tin có thể lọc theo chủ đề và trạng thái yêu thích cực kỳ mượt mà.",
     likes: 6,
     liked: false,
+    comments: [],
   },
   {
     id: 7,
@@ -63,5 +86,6 @@ export const initialPosts = [
     content: "Sẵn sàng cho buổi học tiếp theo về Form và đăng bài mới!",
     likes: 8,
     liked: false,
+    comments: [],
   },
 ];
