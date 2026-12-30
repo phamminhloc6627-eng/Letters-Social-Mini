@@ -411,17 +411,25 @@ function App() {
 
   return (
     <>
-      {/* Thanh Header gọn chỉ hiện trên màn hình nhỏ (< 960px) */}
+      {/* Thanh Header cố định toàn trang */}
       <Header
+        searchQuery={searchQuery}
+        onSearchChange={setSearchQuery}
         likedOnly={likedOnly}
         onSelectFeedMode={handleSelectFeedMode}
         totalPosts={posts.length}
         likedCount={likedCount}
         showForm={showForm}
         onToggleForm={handleToggleForm}
+        loading={loading}
+        reloading={reloading}
+        onReloadPosts={handleReloadPosts}
         onJumpToMap={scrollToFooterMap}
         onOpenSettings={() => setShowSettings(true)}
         onBrandClick={handleBrandClick}
+        displayName={settings.displayName}
+        theme={settings.theme}
+        onToggleTheme={handleToggleTheme}
       />
 
       {/* Bố cục 3 cột Phương án A trên Desktop */}
@@ -551,8 +559,6 @@ function App() {
         </main>
 
         <RightSidebar
-          searchQuery={searchQuery}
-          onSearchChange={setSearchQuery}
           selectedTopic={selectedTopic}
           onSelectTopic={setSelectedTopic}
           posts={posts}

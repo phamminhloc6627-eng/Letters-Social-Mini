@@ -1,8 +1,6 @@
 import { TOPICS } from "../utils/text";
 
 function RightSidebar({
-  searchQuery,
-  onSearchChange,
   selectedTopic,
   onSelectTopic,
   posts,
@@ -31,44 +29,7 @@ function RightSidebar({
 
   return (
     <aside className="right-sidebar" aria-label="Tiện ích bảng tin">
-      {/* 1. Ô tìm kiếm toàn cục */}
-      <div className="widget-card widget-search-card">
-        <div className="header-search-wrap">
-          <svg
-            className="header-search-icon"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            aria-hidden="true"
-          >
-            <circle cx="11" cy="11" r="7" />
-            <path d="m20 20-3.5-3.5" />
-          </svg>
-          <input
-            type="search"
-            className="header-search-input"
-            placeholder="Tìm kiếm bài viết, tác giả..."
-            value={searchQuery}
-            onChange={(e) => onSearchChange(e.target.value)}
-            aria-label="Tìm kiếm bài viết"
-          />
-          {searchQuery && (
-            <button
-              type="button"
-              className="header-search-clear"
-              onClick={() => onSearchChange("")}
-              aria-label="Xóa từ khóa tìm kiếm"
-            >
-              ×
-            </button>
-          )}
-        </div>
-      </div>
-
-      {/* 2. Chủ đề nổi bật */}
+      {/* 1. Chủ đề nổi bật */}
       <section className="widget-card" aria-label="Chủ đề nổi bật">
         <div className="widget-header">
           <h3>Chủ đề nổi bật</h3>
