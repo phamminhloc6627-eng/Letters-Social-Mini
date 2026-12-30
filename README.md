@@ -4,15 +4,13 @@
 
 ## Các tính năng chính
 
-- **Bảng tin & Component (Buổi 5)**: Hiển thị bài viết (`Header`, `NewsFeed`, `PostCard`, `Footer`), đồng bộ tiêu đề tab theo số bài viết (`useEffect`), ẩn/hiện bảng tin theo vòng đời mount/unmount.
-- **Tạo bài viết & Đăng tải hình ảnh**: Biểu mẫu đăng bài (`CreatePostForm`) hỗ trợ chọn hoặc kéo thả hình ảnh từ máy tính (tự động thu gọn & nén ảnh, xem trước, xóa/đổi ảnh), kèm phóng to ảnh dạng lightbox trên từng bài viết, khử trùng dữ liệu (`sanitizeText`), kiểm tra hợp lệ (`validation`) và đếm ký tự; góp ý nhanh ở `Footer` dùng `useRef`.
-- **Conditional Rendering & Bộ lọc (Buổi 7)**: Ẩn/hiện biểu mẫu đăng bài, lọc theo chủ đề, lọc bài đã thích (`likedOnly`), nút Thích / Bỏ thích, Xem thêm / Thu gọn bài dài (> 120 ký tự), bộ đếm bài hiển thị và nút Xóa bộ lọc.
-- **Kết nối REST API (Buổi 8)**: Tải bài viết từ JSONPlaceholder (`GET`) và đăng bài (`POST`) qua `src/services/postService.js` với `AbortController`, nút tải lại từ API chống trùng ID, hiển thị trạng thái loading/lỗi và thống kê bài cục bộ / bài từ API.
-- **Tìm kiếm bài viết**: Tìm tức thì theo nội dung, tên tác giả hoặc chủ đề ngay trên thanh lọc.
-- **Chỉnh sửa & Xóa bài viết**: Chỉnh sửa trực tiếp chủ đề & nội dung bài viết (kèm nhãn `Đã chỉnh sửa`), xóa bài viết có xác nhận ngay trên thẻ.
-- **Bình luận bài viết**: Xem, thêm bình luận (có khử trùng, validate & tự nhớ tên người bình luận) và xóa từng bình luận trên mỗi bài viết.
-- **Bản đồ Mapbox & Gắn vị trí bài đăng (Buổi 9)**: Tích hợp `mapbox-gl` và `@mapbox/mapbox-gl-geocoder` trong `MapView.jsx` (khởi tạo bản đồ TP.HCM, điều khiển zoom, nhấn chọn tọa độ với Marker đỏ, tìm kiếm địa điểm qua Geocoder, dọn dẹp sạch khi ẩn/hiện bản đồ và gắn vị trí `location: { lng, lat, placeName }` trực tiếp vào bài đăng).
-- **Lưu tự động vào `localStorage`**: Tự động lưu toàn bộ bài viết, ảnh, vị trí đính kèm, lượt thích, chỉnh sửa, bài đã xóa và bình luận để giữ nguyên dữ liệu sau khi tải lại trang.
+- **Bố cục mạng xã hội 3 cột (Phương án A)**:
+  - **Sidebar trái cố định (`LeftSidebar`)**: Logo, điều hướng *Bảng tin*, *Đã thích*, *Bản đồ cộng đồng*, *Cài đặt*, nút *+ Đăng bài mới*, chuyển nhanh *Dark Mode* và thẻ người dùng trực tuyến.
+  - **Cột giữa (Bảng tin + `CommunityBanner`)**: Ảnh bìa cộng đồng bo góc tùy biến (3 theme gradient hoặc tải ảnh bìa riêng), thanh đăng nhanh, biểu mẫu đăng bài có đính kèm ảnh nén & vị trí Mapbox, 6 biểu cảm kiểu Facebook (`👍 ❤️ 😂 😮 😢 😡`), bình luận, chỉnh sửa/xóa bài viết, xem thêm/thu gọn và phóng to ảnh Lightbox.
+  - **Sidebar phải cố định (`RightSidebar` — Bộ 1–2–3–4)**: Ô tìm kiếm toàn cục, *Chủ đề nổi bật* có đếm số bài thật, *Thống kê & Đồng bộ API* và *🔥 Top 3 bài viết nổi bật* (nhấn để nhảy tới đúng bài).
+- **Cài đặt giao diện & cá nhân (`SettingsModal`)**: Chế độ Sáng/Tối (Dark Mode), tên hiển thị mặc định (tự điền khi đăng bài/bình luận), đổi màu/ảnh Banner và khôi phục dữ liệu mẫu (`localStorage`).
+- **Footer website 3 cột + Bản đồ Mapbox (Buổi 9)**: Thông tin thương hiệu, form góp ý nhanh (`useRef`), liên kết khám phá và bản đồ tương tác **Mapbox GL JS + Geocoder** nằm gọn ở góc phải chân trang kèm gắn vị trí vào bài đăng.
+- **Kết nối REST API (Buổi 8)**: Tải bài viết từ JSONPlaceholder (`GET`) và đăng bài (`POST`) qua `src/services/postService.js` với `AbortController`, chống trùng ID và giữ nguyên dữ liệu mẫu khi API lỗi.
 
 ## Cấu hình Mapbox (Buổi 9)
 

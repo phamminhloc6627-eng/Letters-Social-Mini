@@ -4,6 +4,8 @@ import PostCard from "./PostCard";
 function NewsFeed({
   posts,
   hasActiveFilter,
+  defaultAuthor,
+  highlightedPostId,
   onLike,
   onEdit,
   onDelete,
@@ -44,6 +46,8 @@ function NewsFeed({
           <PostCard
             key={post.id}
             post={post}
+            defaultAuthor={defaultAuthor}
+            isHighlighted={highlightedPostId === post.id}
             onLike={onLike}
             onEdit={onEdit}
             onDelete={onDelete}

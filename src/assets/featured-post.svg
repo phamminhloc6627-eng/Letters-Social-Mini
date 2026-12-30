@@ -1,0 +1,129 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630" width="1200" height="630">
+  <defs>
+    <linearGradient id="sky" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0f172a"/>
+      <stop offset="45%" stop-color="#1e3a8a"/>
+      <stop offset="78%" stop-color="#4f46e5"/>
+      <stop offset="100%" stop-color="#ec4899"/>
+    </linearGradient>
+    <radialGradient id="sunGlow" cx="76%" cy="32%" r="38%">
+      <stop offset="0%" stop-color="#fde68a" stop-opacity="0.85"/>
+      <stop offset="40%" stop-color="#f472b6" stop-opacity="0.35"/>
+      <stop offset="100%" stop-color="#4f46e5" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="river" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#1e293b"/>
+      <stop offset="100%" stop-color="#0f172a"/>
+    </linearGradient>
+    <linearGradient id="cardGlass" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.18"/>
+      <stop offset="100%" stop-color="#ffffff" stop-opacity="0.06"/>
+    </linearGradient>
+    <linearGradient id="pinGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#fb7185"/>
+      <stop offset="100%" stop-color="#e11d48"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Sky Background -->
+  <rect width="1200" height="630" fill="url(#sky)"/>
+  <rect width="1200" height="630" fill="url(#sunGlow)"/>
+
+  <!-- Soft Stars -->
+  <g fill="#ffffff" opacity="0.55">
+    <circle cx="140" cy="86" r="2.2"/>
+    <circle cx="290" cy="54" r="1.8"/>
+    <circle cx="460" cy="108" r="2.5"/>
+    <circle cx="630" cy="64" r="1.6"/>
+    <circle cx="1040" cy="92" r="2"/>
+    <circle cx="1120" cy="148" r="1.8"/>
+  </g>
+
+  <!-- Glowing Sunset Disc -->
+  <circle cx="910" cy="200" r="74" fill="#fef08a" opacity="0.9"/>
+
+  <!-- Distant City Skyline (Ho Chi Minh City inspired) -->
+  <g fill="#172554" opacity="0.72">
+    <rect x="0" y="340" width="90" height="140"/>
+    <rect x="98" y="305" width="76" height="175"/>
+    <rect x="184" y="352" width="68" height="128"/>
+    <rect x="260" y="280" width="84" height="200"/>
+    <rect x="354" y="330" width="92" height="150"/>
+    <rect x="456" y="315" width="66" height="165"/>
+    <rect x="532" y="260" width="74" height="220"/>
+    <rect x="616" y="335" width="80" height="145"/>
+    <rect x="706" y="295" width="64" height="185"/>
+    <!-- Tall Iconic Tower (Landmark inspired) -->
+    <polygon points="825,132 855,190 868,480 806,480 814,190"/>
+    <rect x="837" y="102" width="4" height="36" fill="#93c5fd"/>
+    <!-- Curved Helipad Tower (Bitexco inspired) -->
+    <path d="M936 480 L950 220 Q972 204 996 226 L1012 480 Z"/>
+    <rect x="990" y="268" width="42" height="8" rx="4" fill="#38bdf8"/>
+    <rect x="1032" y="320" width="76" height="160"/>
+    <rect x="1118" y="288" width="82" height="192"/>
+  </g>
+
+  <!-- Lit City Windows -->
+  <g fill="#93c5fd" opacity="0.45">
+    <rect x="278" y="302" width="12" height="14" rx="2"/>
+    <rect x="302" y="302" width="12" height="14" rx="2"/>
+    <rect x="278" y="328" width="12" height="14" rx="2"/>
+    <rect x="550" y="284" width="10" height="14" rx="2"/>
+    <rect x="572" y="284" width="10" height="14" rx="2"/>
+    <rect x="826" y="218" width="20" height="8" rx="2" fill="#fde68a"/>
+    <rect x="824" y="242" width="24" height="8" rx="2" fill="#fde68a"/>
+    <rect x="822" y="266" width="28" height="8" rx="2" fill="#fde68a"/>
+    <rect x="960" y="250" width="22" height="8" rx="2" fill="#7dd3fc"/>
+    <rect x="958" y="284" width="26" height="8" rx="2" fill="#7dd3fc"/>
+    <rect x="956" y="318" width="30" height="8" rx="2" fill="#7dd3fc"/>
+  </g>
+
+  <!-- Saigon River Reflection -->
+  <rect x="0" y="476" width="1200" height="154" fill="url(#river)"/>
+  <g opacity="0.35">
+    <rect x="815" y="496" width="60" height="6" rx="3" fill="#fde68a"/>
+    <rect x="830" y="516" width="44" height="5" rx="2.5" fill="#f472b6"/>
+    <rect x="945" y="502" width="76" height="6" rx="3" fill="#38bdf8"/>
+    <rect x="958" y="524" width="52" height="5" rx="2.5" fill="#818cf8"/>
+    <rect x="860" y="546" width="120" height="5" rx="2.5" fill="#fde68a"/>
+  </g>
+
+  <!-- Foreground Glass Feature Card -->
+  <rect x="76" y="138" width="554" height="312" rx="28" fill="url(#cardGlass)" stroke="#ffffff" stroke-opacity="0.28" stroke-width="1.5"/>
+
+  <!-- Badge inside card -->
+  <rect x="112" y="176" width="224" height="34" rx="17" fill="#ffffff" fill-opacity="0.16"/>
+  <circle cx="132" cy="193" r="5.5" fill="#34d399"/>
+  <text x="148" y="198" fill="#ffffff" font-family="Segoe UI, Arial, sans-serif" font-size="14" font-weight="700">
+    LETTERS SOCIAL MINI 4.1
+  </text>
+
+  <!-- Main Heading -->
+  <text x="112" y="258" fill="#ffffff" font-family="Segoe UI, Arial, sans-serif" font-size="40" font-weight="800">
+    Hello TP. Hồ Chí Minh!
+  </text>
+  <text x="112" y="296" fill="#e2e8f0" font-family="Segoe UI, Arial, sans-serif" font-size="19" font-weight="500">
+    React + Vite • REST API • Mapbox GL JS • Dark Mode
+  </text>
+
+  <!-- Feature Pills -->
+  <g font-family="Segoe UI, Arial, sans-serif" font-size="14" font-weight="700">
+    <rect x="112" y="330" width="126" height="36" rx="18" fill="#2563eb"/>
+    <text x="175" y="353" text-anchor="middle" fill="#ffffff">3-Column UI</text>
+
+    <rect x="250" y="330" width="134" height="36" rx="18" fill="#7c3aed"/>
+    <text x="317" y="353" text-anchor="middle" fill="#ffffff">6 Biểu cảm</text>
+
+    <rect x="396" y="330" width="142" height="36" rx="18" fill="#059669"/>
+    <text x="467" y="353" text-anchor="middle" fill="#ffffff">Mapbox Pin</text>
+  </g>
+
+  <!-- Location Pin Tag -->
+  <g transform="translate(112, 390)">
+    <path d="M12 0C5.4 0 0 5.4 0 12c0 8.5 12 20 12 20s12-11.5 12-20C24 5.4 18.6 0 12 0z" fill="url(#pinGrad)"/>
+    <circle cx="12" cy="11.5" r="4.5" fill="#ffffff"/>
+    <text x="36" y="21" fill="#f8fafc" font-family="Segoe UI, Arial, sans-serif" font-size="16" font-weight="600">
+      Quận 1, TP. Hồ Chí Minh • 10.77689, 106.70098
+    </text>
+  </g>
+</svg>

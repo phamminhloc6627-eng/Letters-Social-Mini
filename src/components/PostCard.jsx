@@ -52,6 +52,8 @@ function getTopicClass(topic) {
 
 function PostCard({
   post,
+  defaultAuthor = "",
+  isHighlighted = false,
   onLike,
   onEdit,
   onDelete,
@@ -79,8 +81,8 @@ function PostCard({
 
   // State bình luận
   const [showComments, setShowComments] = useState(false);
-  const [commentAuthor, setCommentAuthor] = useState(() =>
-    loadSavedCommentAuthor()
+  const [commentAuthor, setCommentAuthor] = useState(
+    () => loadSavedCommentAuthor() || defaultAuthor
   );
   const [commentText, setCommentText] = useState("");
   const [commentError, setCommentError] = useState("");
@@ -198,8 +200,16 @@ function PostCard({
         ? "char-counter is-near"
         : "char-counter";
 
+  const cardClasses = [
+    "post-card",
+    isApiPost ? "is-api-post" : "",
+    isHighlighted ? "is-highlighted" : "",
+  ]
+    .filter(Boolean)
+    .join(" ");
+
   return (
-    <article className={isApiPost ? "post-card is-api-post" : "post-card"}>
+    <article id={`post-${post.id}`} className={cardClasses}>
       <div className="post-meta">
         <div className="post-author-group">
           <div

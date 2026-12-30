@@ -5,12 +5,13 @@ import { processImageFile } from "../utils/image";
 function CreatePostForm({
   onAddPost,
   onClose,
+  defaultAuthor = "",
   attachedLocation = null,
   onClearLocation,
   onOpenMap,
   isSubmitting = false,
 }) {
-  const [author, setAuthor] = useState("");
+  const [author, setAuthor] = useState(defaultAuthor);
   const [topic, setTopic] = useState("React");
   const [content, setContent] = useState("");
   const [imageData, setImageData] = useState("");
@@ -119,7 +120,7 @@ function CreatePostForm({
 
     // Bước 4: Chỉ đặt lại form khi gửi bài viết thành công
     if (isSuccess !== false) {
-      setAuthor("");
+      setAuthor(defaultAuthor);
       setTopic("React");
       setContent("");
       setImageData("");

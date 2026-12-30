@@ -64,7 +64,8 @@ function Footer({
 
             <ul className="footer-contact-list">
               <li>📍 TP. Hồ Chí Minh, Việt Nam</li>
-              <li>✉️ contact@letterssocial.edu.vn</li>
+              <li>✉️ phamminhloc6627@gmail.com</li>
+              <li>Github: https://github.com/phamminhloc6627-eng</li>
             </ul>
 
             <div className="footer-feedback-block">

@@ -1,4 +1,32 @@
+import featuredPostImg from "../assets/featured-post.svg";
+
 export const initialPosts = [
+  {
+    id: "featured-1",
+    author: "Phạm Minh Lộc",
+    topic: "React",
+    time: "09:50",
+    content:
+      "Chào mừng mọi người đến với Letters Social Mini 4.1! Mình vừa hoàn thiện giao diện mạng xã hội 3 cột mới, chế độ tối Dark Mode, thanh 6 biểu cảm, đăng tải hình ảnh và gắn vị trí bản đồ Mapbox TP.HCM.",
+    image: featuredPostImg,
+    location: {
+      lat: 10.77689,
+      lng: 106.70098,
+      placeName: "Nhà thờ Đức Bà, Quận 1, TP. Hồ Chí Minh",
+    },
+    likes: 12,
+    liked: false,
+    reactions: { love: 6, like: 4, haha: 2 },
+    comments: [
+      {
+        id: "cmt-featured-1",
+        author: "Nguyễn Thảo Vy",
+        time: "09:55",
+        content:
+          "Giao diện 3 cột kèm ảnh và vị trí Mapbox nhìn chuyên nghiệp quá luôn!",
+      },
+    ],
+  },
   {
     id: 1,
     author: "Hoàng Gia Bảo",

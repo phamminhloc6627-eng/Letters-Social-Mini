@@ -1,17 +1,24 @@
 import { useEffect, useRef, useState } from "react";
 import Header from "./components/Header";
+import LeftSidebar from "./components/LeftSidebar";
+import RightSidebar from "./components/RightSidebar";
+import CommunityBanner from "./components/CommunityBanner";
 import CreatePostForm from "./components/CreatePostForm";
 import NewsFeed from "./components/NewsFeed";
+import SettingsModal from "./components/SettingsModal";
 import Footer from "./components/Footer";
 import { initialPosts } from "./data/posts";
 import { getPosts, sendPost } from "./services/postService";
-import { TOPICS, formatCurrentTime } from "./utils/text";
+import { formatCurrentTime } from "./utils/text";
 import {
+  clearPostsStorage,
   loadDeletedIds,
   loadSavedPosts,
+  loadSettings,
   normalizePost,
   saveDeletedIds,
   savePosts,
+  saveSettings,
 } from "./utils/storage";
 
 function mergeUniquePosts(currentPosts, incomingPosts, blockedIds = []) {
@@ -26,15 +33,26 @@ function mergeUniquePosts(currentPosts, incomingPosts, blockedIds = []) {
   return [...currentPosts, ...uniqueIncoming];
 }
 
+function getInitials(name) {
+  const parts = (name || "LS").trim().split(/\s+/);
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+}
+
 function App() {
   const [posts, setPosts] = useState(() => loadSavedPosts(initialPosts));
   const [deletedIds, setDeletedIds] = useState(() => loadDeletedIds());
+  const [settings, setSettings] = useState(() => loadSettings());
+
   const [showFeed, setShowFeed] = useState(true);
   const [showForm, setShowForm] = useState(false);
   const [showMap, setShowMap] = useState(true);
+  const [showSettings, setShowSettings] = useState(false);
   const [selectedLocation, setSelectedLocation] = useState(null);
   const [attachedLocation, setAttachedLocation] = useState(null);
   const [mapFocusLocation, setMapFocusLocation] = useState(null);
+  const [highlightedPostId, setHighlightedPostId] = useState(null);
+
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedTopic, setSelectedTopic] = useState("Tất cả");
   const [likedOnly, setLikedOnly] = useState(false);
@@ -47,6 +65,7 @@ function App() {
   const [sendError, setSendError] = useState("");
   const reloadControllerRef = useRef(null);
   const deletedIdsRef = useRef(deletedIds);
+  const highlightTimerRef = useRef(null);
 
   useEffect(() => {
     deletedIdsRef.current = deletedIds;
@@ -57,6 +76,12 @@ function App() {
   useEffect(() => {
     savePosts(posts);
   }, [posts]);
+
+  // Đồng bộ cài đặt (Dark Mode, tên hiển thị, banner) vào DOM & localStorage
+  useEffect(() => {
+    document.documentElement.dataset.theme = settings.theme;
+    saveSettings(settings);
+  }, [settings]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -84,12 +109,42 @@ function App() {
     return () => {
       controller.abort();
       reloadControllerRef.current?.abort();
+      if (highlightTimerRef.current) {
+        clearTimeout(highlightTimerRef.current);
+      }
     };
   }, []);
 
   useEffect(() => {
     document.title = `Letters Social Mini - ${posts.length} bài viết`;
   }, [posts.length]);
+
+  function handleUpdateSettings(partial) {
+    setSettings((prev) => ({ ...prev, ...partial }));
+  }
+
+  function handleToggleTheme() {
+    setSettings((prev) => ({
+      ...prev,
+      theme: prev.theme === "dark" ? "light" : "dark",
+    }));
+  }
+
+  async function handleResetSampleData() {
+    clearPostsStorage();
+    setDeletedIds([]);
+    deletedIdsRef.current = [];
+    setPosts(initialPosts.map(normalizePost));
+    setSearchQuery("");
+    setSelectedTopic("Tất cả");
+    setLikedOnly(false);
+    setShowFeed(true);
+    setShowForm(false);
+    setAttachedLocation(null);
+
+    // Tải lại 5 bài viết mẫu từ API
+    await handleReloadPosts();
+  }
 
   async function handleReloadPosts() {
     if (loading || reloading) return;
@@ -102,7 +157,6 @@ function App() {
       setReloading(true);
       setError("");
       const apiPosts = await getPosts(controller.signal);
-      // Cho phép tải lại cả bài API đã xóa trước đó nếu người dùng chủ động nhấn Tải lại
       setDeletedIds((prev) =>
         prev.filter((id) => !String(id).startsWith("api-"))
       );
@@ -138,7 +192,6 @@ function App() {
         comments: [],
       });
 
-      // Thêm bài viết mới lên đầu danh sách theo nguyên tắc bất biến
       setPosts((current) => [localPost, ...current]);
       setShowForm(false);
       setAttachedLocation(null);
@@ -162,9 +215,8 @@ function App() {
 
         const currentReaction = post.userReaction || null;
         const nextReactions = { ...(post.reactions || {}) };
-
-        // Nếu bấm lại đúng cảm xúc đang chọn (hoặc bấm nút Thích khi đã có cảm xúc) => bỏ cảm xúc
-        const chosenKey = reactionKey || (currentReaction ? currentReaction : "like");
+        const chosenKey =
+          reactionKey || (currentReaction ? currentReaction : "like");
 
         if (currentReaction === chosenKey) {
           nextReactions[currentReaction] = Math.max(
@@ -180,7 +232,6 @@ function App() {
           };
         }
 
-        // Nếu đổi từ cảm xúc cũ sang cảm xúc mới
         if (currentReaction) {
           nextReactions[currentReaction] = Math.max(
             0,
@@ -195,7 +246,6 @@ function App() {
           };
         }
 
-        // Chọn cảm xúc mới lần đầu
         nextReactions[chosenKey] = (nextReactions[chosenKey] || 0) + 1;
         return {
           ...post,
@@ -280,6 +330,7 @@ function App() {
   function handleSelectFeedMode(mode) {
     setShowFeed(true);
     setLikedOnly(mode === "liked");
+    window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
   function handleToggleForm() {
@@ -309,6 +360,27 @@ function App() {
     scrollToFooterMap();
   }
 
+  function handleJumpToPost(postId) {
+    setShowFeed(true);
+    setSearchQuery("");
+    setSelectedTopic("Tất cả");
+    setLikedOnly(false);
+    setHighlightedPostId(postId);
+
+    if (highlightTimerRef.current) {
+      clearTimeout(highlightTimerRef.current);
+    }
+    highlightTimerRef.current = setTimeout(() => {
+      setHighlightedPostId(null);
+    }, 2400);
+
+    setTimeout(() => {
+      document
+        .getElementById(`post-${postId}`)
+        ?.scrollIntoView({ behavior: "smooth", block: "center" });
+    }, 60);
+  }
+
   const normalizedSearch = searchQuery.trim().toLowerCase();
 
   const filteredPosts = posts.filter((post) => {
@@ -331,172 +403,172 @@ function App() {
     String(post.id).startsWith("api-")
   ).length;
   const localPostCount = posts.length - apiPostCount;
+  const totalReactions = posts.reduce((sum, post) => sum + (post.likes || 0), 0);
+  const totalComments = posts.reduce(
+    (sum, post) => sum + (post.comments?.length || 0),
+    0
+  );
 
   return (
     <>
+      {/* Thanh Header gọn chỉ hiện trên màn hình nhỏ (< 960px) */}
       <Header
-        searchQuery={searchQuery}
-        onSearchChange={setSearchQuery}
         likedOnly={likedOnly}
         onSelectFeedMode={handleSelectFeedMode}
         totalPosts={posts.length}
         likedCount={likedCount}
-        showMap={showMap}
-        onToggleMap={scrollToFooterMap}
         showForm={showForm}
         onToggleForm={handleToggleForm}
-        loading={loading}
-        reloading={reloading}
-        onReloadPosts={handleReloadPosts}
+        onJumpToMap={scrollToFooterMap}
+        onOpenSettings={() => setShowSettings(true)}
         onBrandClick={handleBrandClick}
       />
 
-      <main className="page">
-        {!showForm ? (
-          <section className="quick-composer" aria-label="Tạo bài viết nhanh">
-            <div className="composer-avatar" aria-hidden="true">
-              LS
-            </div>
-            <button
-              type="button"
-              className="composer-trigger"
-              onClick={handleToggleForm}
-            >
-              Bạn đang nghĩ gì hôm nay?
-            </button>
-            <button
-              type="button"
-              className="primary-btn composer-submit-cta"
-              onClick={handleToggleForm}
-            >
-              + Đăng bài
-            </button>
-          </section>
-        ) : (
-          <div>
-            {sending && (
-              <p role="status" className="status-banner is-loading">
-                Đang gửi bài viết...
-              </p>
-            )}
-            {sendError && (
-              <p role="alert" className="status-banner is-error">
-                {sendError}
-              </p>
-            )}
-            <CreatePostForm
-              onAddPost={handleAddPost}
-              onClose={handleToggleForm}
-              attachedLocation={attachedLocation}
-              onClearLocation={() => setAttachedLocation(null)}
-              onOpenMap={scrollToFooterMap}
-              isSubmitting={sending}
-            />
-          </div>
-        )}
+      {/* Bố cục 3 cột Phương án A trên Desktop */}
+      <div className="app-shell">
+        <LeftSidebar
+          likedOnly={likedOnly}
+          onSelectFeedMode={handleSelectFeedMode}
+          totalPosts={posts.length}
+          likedCount={likedCount}
+          showForm={showForm}
+          onToggleForm={handleToggleForm}
+          onJumpToMap={scrollToFooterMap}
+          onOpenSettings={() => setShowSettings(true)}
+          onBrandClick={handleBrandClick}
+          displayName={settings.displayName}
+          theme={settings.theme}
+          onToggleTheme={handleToggleTheme}
+        />
 
-        <section className="filter-bar">
-          <div className="topic-pills-row" role="group" aria-label="Lọc theo chủ đề">
-            {["Tất cả", ...TOPICS].map((topicOption) => (
+        <main className="feed-column">
+          <CommunityBanner
+            bannerTheme={settings.bannerTheme}
+            customBannerImage={settings.customBannerImage}
+            totalPosts={posts.length}
+            totalReactions={totalReactions}
+            onOpenSettings={() => setShowSettings(true)}
+          />
+
+          {!showForm ? (
+            <section className="quick-composer" aria-label="Tạo bài viết nhanh">
+              <div className="composer-avatar" aria-hidden="true">
+                {getInitials(settings.displayName)}
+              </div>
               <button
-                key={topicOption}
                 type="button"
-                className={
-                  selectedTopic === topicOption
-                    ? "topic-pill-btn is-active"
-                    : "topic-pill-btn"
-                }
-                onClick={() => setSelectedTopic(topicOption)}
-                aria-pressed={selectedTopic === topicOption}
+                className="composer-trigger"
+                onClick={handleToggleForm}
               >
-                {topicOption}
+                {settings.displayName} ơi, bạn đang nghĩ gì hôm nay?
               </button>
-            ))}
-          </div>
+              <button
+                type="button"
+                className="primary-btn composer-submit-cta"
+                onClick={handleToggleForm}
+              >
+                + Đăng bài
+              </button>
+            </section>
+          ) : (
+            <div>
+              {sending && (
+                <p role="status" className="status-banner is-loading">
+                  Đang gửi bài viết...
+                </p>
+              )}
+              {sendError && (
+                <p role="alert" className="status-banner is-error">
+                  {sendError}
+                </p>
+              )}
+              <CreatePostForm
+                onAddPost={handleAddPost}
+                onClose={handleToggleForm}
+                defaultAuthor={settings.displayName}
+                attachedLocation={attachedLocation}
+                onClearLocation={() => setAttachedLocation(null)}
+                onOpenMap={scrollToFooterMap}
+                isSubmitting={sending}
+              />
+            </div>
+          )}
 
-          <div className="filter-status">
-            <div className="filter-summary">
+          {hasActiveFilter && (
+            <div className="active-filter-bar">
               <span className="filter-counter">
                 Đang hiển thị <strong>{filteredPosts.length}</strong>/
                 {posts.length} bài viết
+                {selectedTopic !== "Tất cả" && ` • #${selectedTopic}`}
+                {likedOnly && " • Đã thích"}
+                {normalizedSearch && ` • "${searchQuery.trim()}"`}
               </span>
-              {(localPostCount > 0 || apiPostCount > 0) && (
-                <div className="post-stats">
-                  {localPostCount > 0 && (
-                    <span className="stat-pill is-local">
-                      Bài cục bộ: <strong>{localPostCount}</strong>
-                    </span>
-                  )}
-                  {apiPostCount > 0 && (
-                    <span className="stat-pill is-api">
-                      Bài từ API: <strong>{apiPostCount}</strong>
-                    </span>
-                  )}
-                  <span
-                    className="stat-pill is-saved"
-                    title="Tự động lưu bài viết, chỉnh sửa và bình luận vào localStorage"
-                  >
-                    ✓ Đã lưu cục bộ
-                  </span>
-                </div>
-              )}
-            </div>
-
-            <div className="filter-right-actions">
-              {hasActiveFilter && (
-                <button
-                  type="button"
-                  className="reset-filter-btn"
-                  onClick={handleResetFilters}
-                >
-                  Xóa bộ lọc
-                </button>
-              )}
               <button
                 type="button"
-                className="feed-visibility-btn"
-                onClick={() => setShowFeed((prev) => !prev)}
+                className="reset-filter-btn"
+                onClick={handleResetFilters}
               >
-                {showFeed ? "Ẩn bảng tin" : "Hiện bảng tin"}
+                Xóa bộ lọc
               </button>
             </div>
-          </div>
-        </section>
+          )}
 
-        {loading && (
-          <p role="status" className="status-banner is-loading">
-            <span className="spinner" aria-hidden="true" />
-            Đang tải bài viết từ API...
-          </p>
-        )}
-        {reloading && (
-          <p role="status" className="status-banner is-loading">
-            <span className="spinner" aria-hidden="true" />
-            Đang tải lại bài viết từ API...
-          </p>
-        )}
-        {error && (
-          <p role="alert" className="status-banner is-error">
-            <span className="status-icon" aria-hidden="true">
-              !
-            </span>
-            {error}. Đang dùng dữ liệu mẫu.
-          </p>
-        )}
+          {loading && (
+            <p role="status" className="status-banner is-loading">
+              <span className="spinner" aria-hidden="true" />
+              Đang tải bài viết từ API...
+            </p>
+          )}
+          {reloading && (
+            <p role="status" className="status-banner is-loading">
+              <span className="spinner" aria-hidden="true" />
+              Đang tải lại bài viết từ API...
+            </p>
+          )}
+          {error && (
+            <p role="alert" className="status-banner is-error">
+              <span className="status-icon" aria-hidden="true">
+                !
+              </span>
+              {error}. Đang dùng dữ liệu mẫu.
+            </p>
+          )}
 
-        {showFeed && (
-          <NewsFeed
-            posts={filteredPosts}
-            hasActiveFilter={hasActiveFilter}
-            onLike={handleReact}
-            onEdit={handleEditPost}
-            onDelete={handleDeletePost}
-            onAddComment={handleAddComment}
-            onDeleteComment={handleDeleteComment}
-            onViewLocation={handleViewPostLocation}
-          />
-        )}
-      </main>
+          {showFeed && (
+            <NewsFeed
+              posts={filteredPosts}
+              hasActiveFilter={hasActiveFilter}
+              defaultAuthor={settings.displayName}
+              highlightedPostId={highlightedPostId}
+              onLike={handleReact}
+              onEdit={handleEditPost}
+              onDelete={handleDeletePost}
+              onAddComment={handleAddComment}
+              onDeleteComment={handleDeleteComment}
+              onViewLocation={handleViewPostLocation}
+            />
+          )}
+        </main>
+
+        <RightSidebar
+          searchQuery={searchQuery}
+          onSearchChange={setSearchQuery}
+          selectedTopic={selectedTopic}
+          onSelectTopic={setSelectedTopic}
+          posts={posts}
+          localPostCount={localPostCount}
+          apiPostCount={apiPostCount}
+          totalReactions={totalReactions}
+          totalComments={totalComments}
+          loading={loading}
+          reloading={reloading}
+          onReloadPosts={handleReloadPosts}
+          showFeed={showFeed}
+          onToggleFeed={() => setShowFeed((prev) => !prev)}
+          onJumpToPost={handleJumpToPost}
+        />
+      </div>
+
       <Footer
         showMap={showMap}
         onToggleMap={() => setShowMap((prev) => !prev)}
@@ -504,18 +576,21 @@ function App() {
         onLocationChange={setSelectedLocation}
         mapFocusLocation={mapFocusLocation}
         onUseLocationForPost={handleUseLocationForPost}
-        onNavigateFeed={() => {
-          handleSelectFeedMode("all");
-          window.scrollTo({ top: 0, behavior: "smooth" });
-        }}
-        onNavigateLiked={() => {
-          handleSelectFeedMode("liked");
-          window.scrollTo({ top: 0, behavior: "smooth" });
-        }}
+        onNavigateFeed={() => handleSelectFeedMode("all")}
+        onNavigateLiked={() => handleSelectFeedMode("liked")}
         onOpenCompose={() => {
           setShowForm(true);
           window.scrollTo({ top: 0, behavior: "smooth" });
         }}
+      />
+
+      <SettingsModal
+        key={`${settings.displayName}-${showSettings ? "open" : "closed"}`}
+        isOpen={showSettings}
+        settings={settings}
+        onUpdateSettings={handleUpdateSettings}
+        onResetSampleData={handleResetSampleData}
+        onClose={() => setShowSettings(false)}
       />
     </>
   );
